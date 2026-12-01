@@ -17,16 +17,16 @@ local RELEASE_API     = "https://api.github.com/repos/" .. REPO .. "/releases/la
 local RELEASES_PAGE   = "https://github.com/" .. REPO .. "/releases/"
 local AUTHOR_NAME     = "puppy femboy"
 
--- Автообновление самого скрипта ARPBuild.lua (не путать с обновлением сборки выше).
--- В репозитории (ветка SELF_UPDATE_BRANCH) должны лежать два файла:
---   update.json   -> { "version": "1.2", "url": "<прямая ссылка на ARPBuild.lua>", "notes": "что изменилось" }
---   ARPBuild.lua  -> новая версия скрипта (в нём script_version должен совпадать с "version" из update.json)
+-- РђРІС‚РѕРѕР±РЅРѕРІР»РµРЅРёРµ СЃР°РјРѕРіРѕ СЃРєСЂРёРїС‚Р° ARPBuild.lua (РЅРµ РїСѓС‚Р°С‚СЊ СЃ РѕР±РЅРѕРІР»РµРЅРёРµРј СЃР±РѕСЂРєРё РІС‹С€Рµ).
+-- Р’ СЂРµРїРѕР·РёС‚РѕСЂРёРё (РІРµС‚РєР° SELF_UPDATE_BRANCH) РґРѕР»Р¶РЅС‹ Р»РµР¶Р°С‚СЊ РґРІР° С„Р°Р№Р»Р°:
+--   update.json   -> { "version": "1.2", "url": "<РїСЂСЏРјР°СЏ СЃСЃС‹Р»РєР° РЅР° ARPBuild.lua>", "notes": "С‡С‚Рѕ РёР·РјРµРЅРёР»РѕСЃСЊ" }
+--   ARPBuild.lua  -> РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ СЃРєСЂРёРїС‚Р° (РІ РЅС‘Рј script_version РґРѕР»Р¶РµРЅ СЃРѕРІРїР°РґР°С‚СЊ СЃ "version" РёР· update.json)
 local SELF_UPDATE_BRANCH  = "main"
 local SELF_UPDATE_JSON    = "https://raw.githubusercontent.com/" .. REPO .. "/" .. SELF_UPDATE_BRANCH .. "/update.json"
-local SELF_UPDATE_PREFIX  = "https://raw.githubusercontent.com/" .. REPO .. "/"   -- ссылка из манифеста обязана начинаться с этого
-local SELF_UPDATE_TIMEOUT = 30        -- секунд на каждую загрузку
+local SELF_UPDATE_PREFIX  = "https://raw.githubusercontent.com/" .. REPO .. "/"   -- СЃСЃС‹Р»РєР° РёР· РјР°РЅРёС„РµСЃС‚Р° РѕР±СЏР·Р°РЅР° РЅР°С‡РёРЅР°С‚СЊСЃСЏ СЃ СЌС‚РѕРіРѕ
+local SELF_UPDATE_TIMEOUT = 30        -- СЃРµРєСѓРЅРґ РЅР° РєР°Р¶РґСѓСЋ Р·Р°РіСЂСѓР·РєСѓ
 local SELF_UPDATE_MAX     = 2 * 1024 * 1024
-local SELF_UPDATE_INTERVAL = 1800     -- секунд между повторными проверками во время игры
+local SELF_UPDATE_INTERVAL = 1800     -- СЃРµРєСѓРЅРґ РјРµР¶РґСѓ РїРѕРІС‚РѕСЂРЅС‹РјРё РїСЂРѕРІРµСЂРєР°РјРё РІРѕ РІСЂРµРјСЏ РёРіСЂС‹
 
 local ACCENT      = "{00BFFF}"
 local CHAT_PREFIX = ACCENT .. "[ARPBuild] {FFFFFF}"
@@ -40,6 +40,7 @@ local REPORT_MAX_LOGS    = 9
 
 local GAME_DIR        = getGameDirectory()
 local VERSION_FILE    = getWorkingDirectory() .. "\\resource\\ARPBuild\\version.txt"
+local UPDATE_NAME_FILE = getWorkingDirectory() .. "\\resource\\ARPBuild\\update_name.txt"
 local CONFIG_DIR      = getWorkingDirectory() .. "\\config\\ARPBuild"
 local STATE_FILE      = CONFIG_DIR .. "\\state.json"
 local RESPONSE_FILE   = os.getenv("TEMP") .. "\\ARPBuild_latest_release.json"
@@ -50,39 +51,39 @@ local SELF_LUA_FILE   = os.getenv("TEMP") .. "\\ARPBuild_self_update.lua"
 
 local COMMANDS = {
     { mod = "ARPBuild", list = {
-        { "/arpbuild", "это окно: команды модов, что нового, частые вопросы, связь с разработчиком" },
+        { "/arpbuild", "СЌС‚Рѕ РѕРєРЅРѕ: РєРѕРјР°РЅРґС‹ РјРѕРґРѕРІ, С‡С‚Рѕ РЅРѕРІРѕРіРѕ, С‡Р°СЃС‚С‹Рµ РІРѕРїСЂРѕСЃС‹, СЃРІСЏР·СЊ СЃ СЂР°Р·СЂР°Р±РѕС‚С‡РёРєРѕРј" },
     } },
     { mod = "AdBlock", list = {
-        { "/ads",  "меню AdBlock" },
-        { "/tads", "включить или выключить фильтр рекламы" },
+        { "/ads",  "РјРµРЅСЋ AdBlock" },
+        { "/tads", "РІРєР»СЋС‡РёС‚СЊ РёР»Рё РІС‹РєР»СЋС‡РёС‚СЊ С„РёР»СЊС‚СЂ СЂРµРєР»Р°РјС‹" },
     } },
     { mod = "Emergency Services Overhaul", list = {
-        { "/esohelp",        "меню и справка ESO" },
-        { "X",               "включить сирену" },
+        { "/esohelp",        "РјРµРЅСЋ Рё СЃРїСЂР°РІРєР° ESO" },
+        { "X",               "РІРєР»СЋС‡РёС‚СЊ СЃРёСЂРµРЅСѓ" },
     } },
     { mod = "Damage Informer", list = {
-        { "/dmgmenu",  "меню Damage Informer" },
+        { "/dmgmenu",  "РјРµРЅСЋ Damage Informer" },
     } },
     { mod = "SAPatcher", list = {
-        { "/sapatcher", "настройки SAPatcher" },
+        { "/sapatcher", "РЅР°СЃС‚СЂРѕР№РєРё SAPatcher" },
     } },
 }
 
 local FAQ = {
-    { "Как вернуть игру, какой она была до установки сборки?",
-      "Установщик не удаляет старую игру, а переносит её в папку _backups внутри папки с игрой; у каждой установки своя папка с датой. " ..
-      "Закройте игру и лаунчер, удалите из папки с игрой всё, кроме _backups, и перенесите туда файлы из нужной резервной копии." },
-    { "Куда ставить свои моды?",
-      "В папку modloader\\UserMods: каждая папка внутри - отдельный мод, файлы сборки при этом не заменяются. " ..
-      "Установщик ставит игру начисто, поэтому после обновления сборки свои моды нужно перенести заново из папки _backups." },
-    { "После обновления пропали мои настройки модов",
-      "Установщик переносит настройки, которые вы меняли. Если новая сборка изменила тот же файл, остаётся версия сборки, " ..
-      "а ваша лежит в резервной копии в папке _backups по тому же пути." },
-    { "Почему отключены плагины и моды лаунчера?",
-      "Чтобы они не конфликтовали с модами сборки. Плагин голосового чата можно включить обратно, " ..
-      "а CEF со сборкой не проверялся - если включите его, работа сборки не гарантируется." },
-    { "Как поставить FBI Helper, если отказался при установке?",
-      "Скопируйте содержимое папки \"Опциональные моды\\FBI Helper\" из архива сборки в папку с игрой или запустите установщик ещё раз." },
+    { "РљР°Рє РІРµСЂРЅСѓС‚СЊ РёРіСЂСѓ, РєР°РєРѕР№ РѕРЅР° Р±С‹Р»Р° РґРѕ СѓСЃС‚Р°РЅРѕРІРєРё СЃР±РѕСЂРєРё?",
+      "РЈСЃС‚Р°РЅРѕРІС‰РёРє РЅРµ СѓРґР°Р»СЏРµС‚ СЃС‚Р°СЂСѓСЋ РёРіСЂСѓ, Р° РїРµСЂРµРЅРѕСЃРёС‚ РµС‘ РІ РїР°РїРєСѓ _backups РІРЅСѓС‚СЂРё РїР°РїРєРё СЃ РёРіСЂРѕР№; Сѓ РєР°Р¶РґРѕР№ СѓСЃС‚Р°РЅРѕРІРєРё СЃРІРѕСЏ РїР°РїРєР° СЃ РґР°С‚РѕР№. " ..
+      "Р—Р°РєСЂРѕР№С‚Рµ РёРіСЂСѓ Рё Р»Р°СѓРЅС‡РµСЂ, СѓРґР°Р»РёС‚Рµ РёР· РїР°РїРєРё СЃ РёРіСЂРѕР№ РІСЃС‘, РєСЂРѕРјРµ _backups, Рё РїРµСЂРµРЅРµСЃРёС‚Рµ С‚СѓРґР° С„Р°Р№Р»С‹ РёР· РЅСѓР¶РЅРѕР№ СЂРµР·РµСЂРІРЅРѕР№ РєРѕРїРёРё." },
+    { "РљСѓРґР° СЃС‚Р°РІРёС‚СЊ СЃРІРѕРё РјРѕРґС‹?",
+      "Р’ РїР°РїРєСѓ modloader\\UserMods: РєР°Р¶РґР°СЏ РїР°РїРєР° РІРЅСѓС‚СЂРё - РѕС‚РґРµР»СЊРЅС‹Р№ РјРѕРґ, С„Р°Р№Р»С‹ СЃР±РѕСЂРєРё РїСЂРё СЌС‚РѕРј РЅРµ Р·Р°РјРµРЅСЏСЋС‚СЃСЏ. " ..
+      "РЈСЃС‚Р°РЅРѕРІС‰РёРє СЃС‚Р°РІРёС‚ РёРіСЂСѓ РЅР°С‡РёСЃС‚Рѕ, РїРѕСЌС‚РѕРјСѓ РїРѕСЃР»Рµ РѕР±РЅРѕРІР»РµРЅРёСЏ СЃР±РѕСЂРєРё СЃРІРѕРё РјРѕРґС‹ РЅСѓР¶РЅРѕ РїРµСЂРµРЅРµСЃС‚Рё Р·Р°РЅРѕРІРѕ РёР· РїР°РїРєРё _backups." },
+    { "РџРѕСЃР»Рµ РѕР±РЅРѕРІР»РµРЅРёСЏ РїСЂРѕРїР°Р»Рё РјРѕРё РЅР°СЃС‚СЂРѕР№РєРё РјРѕРґРѕРІ",
+      "РЈСЃС‚Р°РЅРѕРІС‰РёРє РїРµСЂРµРЅРѕСЃРёС‚ РЅР°СЃС‚СЂРѕР№РєРё, РєРѕС‚РѕСЂС‹Рµ РІС‹ РјРµРЅСЏР»Рё. Р•СЃР»Рё РЅРѕРІР°СЏ СЃР±РѕСЂРєР° РёР·РјРµРЅРёР»Р° С‚РѕС‚ Р¶Рµ С„Р°Р№Р», РѕСЃС‚Р°С‘С‚СЃСЏ РІРµСЂСЃРёСЏ СЃР±РѕСЂРєРё, " ..
+      "Р° РІР°С€Р° Р»РµР¶РёС‚ РІ СЂРµР·РµСЂРІРЅРѕР№ РєРѕРїРёРё РІ РїР°РїРєРµ _backups РїРѕ С‚РѕРјСѓ Р¶Рµ РїСѓС‚Рё." },
+    { "РџРѕС‡РµРјСѓ РѕС‚РєР»СЋС‡РµРЅС‹ РїР»Р°РіРёРЅС‹ Рё РјРѕРґС‹ Р»Р°СѓРЅС‡РµСЂР°?",
+      "Р§С‚РѕР±С‹ РѕРЅРё РЅРµ РєРѕРЅС„Р»РёРєС‚РѕРІР°Р»Рё СЃ РјРѕРґР°РјРё СЃР±РѕСЂРєРё. РџР»Р°РіРёРЅ РіРѕР»РѕСЃРѕРІРѕРіРѕ С‡Р°С‚Р° РјРѕР¶РЅРѕ РІРєР»СЋС‡РёС‚СЊ РѕР±СЂР°С‚РЅРѕ, " ..
+      "Р° CEF СЃРѕ СЃР±РѕСЂРєРѕР№ РЅРµ РїСЂРѕРІРµСЂСЏР»СЃСЏ - РµСЃР»Рё РІРєР»СЋС‡РёС‚Рµ РµРіРѕ, СЂР°Р±РѕС‚Р° СЃР±РѕСЂРєРё РЅРµ РіР°СЂР°РЅС‚РёСЂСѓРµС‚СЃСЏ." },
+    { "РљР°Рє РїРѕСЃС‚Р°РІРёС‚СЊ FBI Helper, РµСЃР»Рё РѕС‚РєР°Р·Р°Р»СЃСЏ РїСЂРё СѓСЃС‚Р°РЅРѕРІРєРµ?",
+      "РЎРєРѕРїРёСЂСѓР№С‚Рµ СЃРѕРґРµСЂР¶РёРјРѕРµ РїР°РїРєРё \"РћРїС†РёРѕРЅР°Р»СЊРЅС‹Рµ РјРѕРґС‹\\FBI Helper\" РёР· Р°СЂС…РёРІР° СЃР±РѕСЂРєРё РІ РїР°РїРєСѓ СЃ РёРіСЂРѕР№ РёР»Рё Р·Р°РїСѓСЃС‚РёС‚Рµ СѓСЃС‚Р°РЅРѕРІС‰РёРє РµС‰С‘ СЂР°Р·." },
 }
 
 
@@ -242,7 +243,29 @@ local function loadInstalledChanges()
 end
 
 
+-- Update name written by archive.ps1 next to version.txt (UTF-8); nil when missing/empty
+local function readUpdateName(path)
+    local s = readFile(path)
+    if not s then return nil end
+    s = s:gsub("^\239\187\191", ""):match("^%s*(.-)%s*$")
+    if s == "" then return nil end
+    return s
+end
+
+-- UTF-8 " - name" suffix for mimgui; name is already UTF-8, do NOT wrap it in u8()
+local function updateNameSuffix(name)
+    if name then return " - " .. name end
+    return ""
+end
+
+-- Same suffix for SA-MP chat (CP1251); name is read as UTF-8
+local function updateNameSuffixChat(name)
+    if not name then return "" end
+    return encoding.CP1251:encode(" - " .. name, "UTF-8")
+end
+
 local installed = parseVersion(readFile(VERSION_FILE))
+local installedName = readUpdateName(UPDATE_NAME_FILE)
 local update    = nil
 local check     = { running = false, done = false, result = nil }
 
@@ -278,13 +301,18 @@ local function checkForUpdate()
             end
         end
 
+        local updateName
+        if type(release.name) == "string" then
+            local label = release.name:match("\226\128\148%s*(.-)%s*$") or release.name:match("%-%s*(.-)%s*$")
+            if label and label ~= "" then updateName = label end
+        end
         check.result = "available"
-        update = { version = latest, url = url, lines = parseChangelog(type(release.body) == "string" and release.body or "") }
+        update = { version = latest, name = updateName, url = url, lines = parseChangelog(type(release.body) == "string" and release.body or "") }
     end)
 end
 
 
--- ===== Автообновление самого скрипта =====
+-- ===== РђРІС‚РѕРѕР±РЅРѕРІР»РµРЅРёРµ СЃР°РјРѕРіРѕ СЃРєСЂРёРїС‚Р° =====
 
 local selfUpdate = {
     status    = "idle",   -- idle | checking | available | downloading | ready | latest | error | updated
@@ -300,7 +328,7 @@ local function versionParts(v)
     return parts
 end
 
--- true, если a новее b
+-- true, РµСЃР»Рё a РЅРѕРІРµРµ b
 local function isNewerVersion(a, b)
     local pa, pb = versionParts(a), versionParts(b)
     for i = 1, math.max(#pa, #pb) do
@@ -329,10 +357,10 @@ local function checkSelfUpdate()
         os.remove(SELF_JSON_FILE)
         local ok, manifest = pcall(decodeJson, data or "")
         if not ok or type(manifest) ~= "table" or type(manifest.version) ~= "string" or type(manifest.url) ~= "string" then
-            return selfFail("Не удалось прочитать данные об обновлении скрипта.")
+            return selfFail("РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕС‡РёС‚Р°С‚СЊ РґР°РЅРЅС‹Рµ РѕР± РѕР±РЅРѕРІР»РµРЅРёРё СЃРєСЂРёРїС‚Р°.")
         end
         if manifest.url:sub(1, #SELF_UPDATE_PREFIX) ~= SELF_UPDATE_PREFIX or manifest.url:find("[%s\"]") then
-            return selfFail("Ссылка на обновление скрипта указывает не на репозиторий сборки. Обновление отменено.")
+            return selfFail("РЎСЃС‹Р»РєР° РЅР° РѕР±РЅРѕРІР»РµРЅРёРµ СЃРєСЂРёРїС‚Р° СѓРєР°Р·С‹РІР°РµС‚ РЅРµ РЅР° СЂРµРїРѕР·РёС‚РѕСЂРёР№ СЃР±РѕСЂРєРё. РћР±РЅРѕРІР»РµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ.")
         end
         if not isNewerVersion(manifest.version, thisScript().version) then
             selfUpdate.status, selfUpdate.info = "latest", nil
@@ -355,33 +383,33 @@ local function downloadSelfUpdate()
 
         local data = readFile(SELF_LUA_FILE)
         if not data or #data < 200 or #data > SELF_UPDATE_MAX then
-            return selfFail("Скачанный файл обновления пустой или слишком большой.")
+            return selfFail("РЎРєР°С‡Р°РЅРЅС‹Р№ С„Р°Р№Р» РѕР±РЅРѕРІР»РµРЅРёСЏ РїСѓСЃС‚РѕР№ РёР»Рё СЃР»РёС€РєРѕРј Р±РѕР»СЊС€РѕР№.")
         end
-        -- это должен быть именно наш скрипт нужной версии, а не страница ошибки
+        -- СЌС‚Рѕ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РёРјРµРЅРЅРѕ РЅР°С€ СЃРєСЂРёРїС‚ РЅСѓР¶РЅРѕР№ РІРµСЂСЃРёРё, Р° РЅРµ СЃС‚СЂР°РЅРёС†Р° РѕС€РёР±РєРё
         if not data:find('script_name%("ARPBuild"%)') then
-            return selfFail("Скачанный файл не похож на скрипт ARPBuild. Обновление отменено.")
+            return selfFail("РЎРєР°С‡Р°РЅРЅС‹Р№ С„Р°Р№Р» РЅРµ РїРѕС…РѕР¶ РЅР° СЃРєСЂРёРїС‚ ARPBuild. РћР±РЅРѕРІР»РµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ.")
         end
         local newVersion = data:match('script_version%("([^"]+)"%)')
         if newVersion ~= info.version then
-            return selfFail("Версия в скачанном файле не совпадает с update.json. Обновление отменено.")
+            return selfFail("Р’РµСЂСЃРёСЏ РІ СЃРєР°С‡Р°РЅРЅРѕРј С„Р°Р№Р»Рµ РЅРµ СЃРѕРІРїР°РґР°РµС‚ СЃ update.json. РћР±РЅРѕРІР»РµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ.")
         end
-        -- синтаксис проверяем до замены, чтобы не сломать рабочий скрипт
+        -- СЃРёРЅС‚Р°РєСЃРёСЃ РїСЂРѕРІРµСЂСЏРµРј РґРѕ Р·Р°РјРµРЅС‹, С‡С‚РѕР±С‹ РЅРµ СЃР»РѕРјР°С‚СЊ СЂР°Р±РѕС‡РёР№ СЃРєСЂРёРїС‚
         local compiled, err = loadstring(data, "=ARPBuild_update")
         if not compiled then
-            return selfFail("Скачанный файл содержит ошибку, обновление отменено: " .. tostring(err))
+            return selfFail("РЎРєР°С‡Р°РЅРЅС‹Р№ С„Р°Р№Р» СЃРѕРґРµСЂР¶РёС‚ РѕС€РёР±РєСѓ, РѕР±РЅРѕРІР»РµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ: " .. tostring(err))
         end
         selfUpdate.status = "ready"
     end)
 end
 
--- Заменяет файл скрипта и перезагружает его. Вызывается только из основного потока.
+-- Р—Р°РјРµРЅСЏРµС‚ С„Р°Р№Р» СЃРєСЂРёРїС‚Р° Рё РїРµСЂРµР·Р°РіСЂСѓР¶Р°РµС‚ РµРіРѕ. Р’С‹Р·С‹РІР°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ РёР· РѕСЃРЅРѕРІРЅРѕРіРѕ РїРѕС‚РѕРєР°.
 local function applySelfUpdate()
     local info = selfUpdate.info
     local path = thisScript().path
     local data = readFile(SELF_LUA_FILE)
     local old = readFile(path)
     if not (info and data and old) then
-        return selfFail("Не удалось прочитать файлы для замены скрипта.")
+        return selfFail("РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕС‡РёС‚Р°С‚СЊ С„Р°Р№Р»С‹ РґР»СЏ Р·Р°РјРµРЅС‹ СЃРєСЂРёРїС‚Р°.")
     end
 
     local backup = path .. ".bak"
@@ -389,13 +417,13 @@ local function applySelfUpdate()
 
     if not writeFile(path, data) then
         writeFile(path, old)
-        return selfFail("Не удалось записать новый файл скрипта. Старая версия сохранена.")
+        return selfFail("РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РїРёСЃР°С‚СЊ РЅРѕРІС‹Р№ С„Р°Р№Р» СЃРєСЂРёРїС‚Р°. РЎС‚Р°СЂР°СЏ РІРµСЂСЃРёСЏ СЃРѕС…СЂР°РЅРµРЅР°.")
     end
     os.remove(SELF_LUA_FILE)
 
     state.updatedFrom, state.updatedTo = thisScript().version, info.version
     saveState()
-    chat("Скрипт обновляется до версии " .. ACCENT .. info.version .. "{FFFFFF}, перезагрузка...")
+    chat("РЎРєСЂРёРїС‚ РѕР±РЅРѕРІР»СЏРµС‚СЃСЏ РґРѕ РІРµСЂСЃРёРё " .. ACCENT .. info.version .. "{FFFFFF}, РїРµСЂРµР·Р°РіСЂСѓР·РєР°...")
     wait(300)
     thisScript():reload()
 end
@@ -403,11 +431,11 @@ end
 local function selfUpdateWatchdog()
     local s = selfUpdate.status
     if (s == "checking" or s == "downloading") and os.clock() - selfUpdate.startedAt > SELF_UPDATE_TIMEOUT then
-        selfFail("Сервер обновлений не ответил вовремя. Попробуйте позже.")
+        selfFail("РЎРµСЂРІРµСЂ РѕР±РЅРѕРІР»РµРЅРёР№ РЅРµ РѕС‚РІРµС‚РёР» РІРѕРІСЂРµРјСЏ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.")
     end
 end
 
--- Работает в отдельном потоке с самого запуска: не ждёт спавна игрока и проверки сборки.
+-- Р Р°Р±РѕС‚Р°РµС‚ РІ РѕС‚РґРµР»СЊРЅРѕРј РїРѕС‚РѕРєРµ СЃ СЃР°РјРѕРіРѕ Р·Р°РїСѓСЃРєР°: РЅРµ Р¶РґС‘С‚ СЃРїР°РІРЅР° РёРіСЂРѕРєР° Рё РїСЂРѕРІРµСЂРєРё СЃР±РѕСЂРєРё.
 local function selfUpdateLoop()
     local announced, lastCheck = nil, os.clock()
 
@@ -422,7 +450,7 @@ local function selfUpdateLoop()
                 if selfUpdate.auto[0] then
                     downloadSelfUpdate()
                 else
-                    chat("Доступна новая версия скрипта: " .. ACCENT .. selfUpdate.info.version .. "{FFFFFF}. Установить: /arpbuild")
+                    chat("Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ СЃРєСЂРёРїС‚Р°: " .. ACCENT .. selfUpdate.info.version .. "{FFFFFF}. РЈСЃС‚Р°РЅРѕРІРёС‚СЊ: /arpbuild")
                 end
             end
         elseif s == "ready" then
@@ -530,25 +558,25 @@ local function sendReport(message, contact, withLogs)
     clearReportDir()
 
     if exitCode == nil and not httpStatus then
-        finishReport(false, "Не удалось отправить: не найден curl.exe (нужна Windows 10 1803 или новее) или сервер не ответил вовремя.")
+        finishReport(false, "РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РїСЂР°РІРёС‚СЊ: РЅРµ РЅР°Р№РґРµРЅ curl.exe (РЅСѓР¶РЅР° Windows 10 1803 РёР»Рё РЅРѕРІРµРµ) РёР»Рё СЃРµСЂРІРµСЂ РЅРµ РѕС‚РІРµС‚РёР» РІРѕРІСЂРµРјСЏ.")
     elseif httpStatus == 200 and not accepted then
-        finishReport(false, "Сервер приёма сообщений настроен неверно. Попробуйте позже.")
+        finishReport(false, "РЎРµСЂРІРµСЂ РїСЂРёС‘РјР° СЃРѕРѕР±С‰РµРЅРёР№ РЅР°СЃС‚СЂРѕРµРЅ РЅРµРІРµСЂРЅРѕ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.")
     elseif httpStatus == 200 then
         report.lastSent = os.time()
         report.buf[0] = 0
-        finishReport(true, "Сообщение отправлено. Разработчик свяжется с вами по указанному контакту.")
+        finishReport(true, "РЎРѕРѕР±С‰РµРЅРёРµ РѕС‚РїСЂР°РІР»РµРЅРѕ. Р Р°Р·СЂР°Р±РѕС‚С‡РёРє СЃРІСЏР¶РµС‚СЃСЏ СЃ РІР°РјРё РїРѕ СѓРєР°Р·Р°РЅРЅРѕРјСѓ РєРѕРЅС‚Р°РєС‚Сѓ.")
     elseif httpStatus == 429 then
-        finishReport(false, "Слишком частые сообщения. Попробуйте через несколько минут.")
+        finishReport(false, "РЎР»РёС€РєРѕРј С‡Р°СЃС‚С‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ. РџРѕРїСЂРѕР±СѓР№С‚Рµ С‡РµСЂРµР· РЅРµСЃРєРѕР»СЊРєРѕ РјРёРЅСѓС‚.")
     elseif httpStatus then
-        finishReport(false, "Сервер отклонил сообщение (код " .. httpStatus .. "). Попробуйте позже.")
+        finishReport(false, "РЎРµСЂРІРµСЂ РѕС‚РєР»РѕРЅРёР» СЃРѕРѕР±С‰РµРЅРёРµ (РєРѕРґ " .. httpStatus .. "). РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.")
     else
-        finishReport(false, "Не удалось связаться с сервером. Проверьте интернет и попробуйте позже.")
+        finishReport(false, "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРІСЏР·Р°С‚СЊСЃСЏ СЃ СЃРµСЂРІРµСЂРѕРј. РџСЂРѕРІРµСЂСЊС‚Рµ РёРЅС‚РµСЂРЅРµС‚ Рё РїРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.")
     end
 end
 
 
 local PAGE_HOME, PAGE_COMMANDS, PAGE_CHANGELOG, PAGE_FAQ, PAGE_REPORT = 1, 2, 3, 4, 5
-local PAGES = { "Главная", "Команды", "Что нового", "Частые вопросы", "Связь с разработчиком" }
+local PAGES = { "Р“Р»Р°РІРЅР°СЏ", "РљРѕРјР°РЅРґС‹", "Р§С‚Рѕ РЅРѕРІРѕРіРѕ", "Р§Р°СЃС‚С‹Рµ РІРѕРїСЂРѕСЃС‹", "РЎРІСЏР·СЊ СЃ СЂР°Р·СЂР°Р±РѕС‚С‡РёРєРѕРј" }
 
 local readme = { show = imgui.new.bool(false), page = PAGE_HOME, changes = nil }
 
@@ -606,82 +634,82 @@ end
 local BTN_W = 260
 
 local function drawBuildUpdate()
-    colored(accentColor, u8"Сборка")
-    text(u8("Версия сборки: " .. (installed or "неизвестна")))
+    colored(accentColor, u8"РЎР±РѕСЂРєР°")
+    text(u8("Р’РµСЂСЃРёСЏ СЃР±РѕСЂРєРё: " .. (installed or "РЅРµРёР·РІРµСЃС‚РЅР°")) .. updateNameSuffix(installedName))
 
     if not installed then
-        colored(dimColor, u8"Проверка обновлений сборки недоступна: версия неизвестна.", true)
+        colored(dimColor, u8"РџСЂРѕРІРµСЂРєР° РѕР±РЅРѕРІР»РµРЅРёР№ СЃР±РѕСЂРєРё РЅРµРґРѕСЃС‚СѓРїРЅР°: РІРµСЂСЃРёСЏ РЅРµРёР·РІРµСЃС‚РЅР°.", true)
         return
     end
 
-    if button(u8"Проверить обновления сборки", imgui.ImVec2(BTN_W, 0), not check.running) then
+    if button(u8"РџСЂРѕРІРµСЂРёС‚СЊ РѕР±РЅРѕРІР»РµРЅРёСЏ СЃР±РѕСЂРєРё", imgui.ImVec2(BTN_W, 0), not check.running) then
         checkForUpdate()
     end
     imgui.SameLine()
     imgui.AlignTextToFramePadding()
     if check.running then
-        colored(dimColor, u8"Проверка...")
+        colored(dimColor, u8"РџСЂРѕРІРµСЂРєР°...")
     elseif check.done then
         if check.result == "available" and update then
-            colored(okColor, u8("Доступна новая версия: " .. update.version))
+            colored(okColor, u8("Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ: " .. update.version) .. updateNameSuffix(update.name))
             imgui.SameLine()
-            if imgui.Button(u8"Подробнее") then readme.page = PAGE_CHANGELOG end
+            if imgui.Button(u8"РџРѕРґСЂРѕР±РЅРµРµ") then readme.page = PAGE_CHANGELOG end
         elseif check.result == "latest" then
-            colored(okColor, u8"Установлена последняя версия.")
+            colored(okColor, u8"РЈСЃС‚Р°РЅРѕРІР»РµРЅР° РїРѕСЃР»РµРґРЅСЏСЏ РІРµСЂСЃРёСЏ.")
         else
-            colored(errorColor, u8"Не удалось проверить. Попробуйте позже.")
+            colored(errorColor, u8"РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.")
         end
     end
 end
 
 local function drawScriptUpdate()
-    colored(accentColor, u8"Скрипт")
-    text(u8("Версия скрипта: " .. thisScript().version))
+    colored(accentColor, u8"РЎРєСЂРёРїС‚")
+    text(u8("Р’РµСЂСЃРёСЏ СЃРєСЂРёРїС‚Р°: " .. thisScript().version))
 
     local s = selfUpdate.status
     local busy = s == "checking" or s == "downloading" or s == "ready"
 
-    if button(u8"Проверить обновления скрипта", imgui.ImVec2(BTN_W, 0), not busy) then
+    if button(u8"РџСЂРѕРІРµСЂРёС‚СЊ РѕР±РЅРѕРІР»РµРЅРёСЏ СЃРєСЂРёРїС‚Р°", imgui.ImVec2(BTN_W, 0), not busy) then
         checkSelfUpdate()
     end
     imgui.SameLine()
     imgui.AlignTextToFramePadding()
     if s == "checking" then
-        colored(dimColor, u8"Проверка...")
+        colored(dimColor, u8"РџСЂРѕРІРµСЂРєР°...")
     elseif s == "downloading" then
-        colored(dimColor, u8"Загрузка обновления...")
+        colored(dimColor, u8"Р—Р°РіСЂСѓР·РєР° РѕР±РЅРѕРІР»РµРЅРёСЏ...")
     elseif s == "ready" then
-        colored(dimColor, u8"Обновление применяется...")
+        colored(dimColor, u8"РћР±РЅРѕРІР»РµРЅРёРµ РїСЂРёРјРµРЅСЏРµС‚СЃСЏ...")
     elseif s == "available" and selfUpdate.info then
-        colored(okColor, u8("Доступна новая версия: " .. selfUpdate.info.version))
+        colored(okColor, u8("Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ: " .. selfUpdate.info.version))
     elseif s == "latest" then
-        colored(okColor, u8"Установлена последняя версия.")
+        colored(okColor, u8"РЈСЃС‚Р°РЅРѕРІР»РµРЅР° РїРѕСЃР»РµРґРЅСЏСЏ РІРµСЂСЃРёСЏ.")
     elseif s == "error" then
-        colored(errorColor, u8"Не удалось обновить. Попробуйте позже.")
+        colored(errorColor, u8"РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РЅРѕРІРёС‚СЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РїРѕР·Р¶Рµ.")
     end
 
     if s == "available" and selfUpdate.info then
         if selfUpdate.info.notes ~= "" then wrapped(selfUpdate.info.notes) end
-        if imgui.Button(u8"Обновить скрипт", imgui.ImVec2(BTN_W, 0)) then downloadSelfUpdate() end
+        if imgui.Button(u8"РћР±РЅРѕРІРёС‚СЊ СЃРєСЂРёРїС‚", imgui.ImVec2(BTN_W, 0)) then downloadSelfUpdate() end
     elseif s == "error" and selfUpdate.message then
         colored(errorColor, u8(selfUpdate.message), true)
     end
 
     imgui.Spacing()
-    colored(dimColor, u8"Скрипт обновляется автоматически при запуске игры и каждые 30 минут.", true)
+    colored(dimColor, u8"РЎРєСЂРёРїС‚ РѕР±РЅРѕРІР»СЏРµС‚СЃСЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РїСЂРё Р·Р°РїСѓСЃРєРµ РёРіСЂС‹ Рё РєР°Р¶РґС‹Рµ 30 РјРёРЅСѓС‚.", true)
 end
 
 local function drawHome()
-    colored(accentColor, u8"Сборка модов ARPBuild для Advance RP")
+    colored(accentColor, u8"РЎР±РѕСЂРєР° РјРѕРґРѕРІ ARPBuild РґР»СЏ Advance RP")
     imgui.Spacing()
-    wrapped(u8"Здесь собрано всё о сборке: команды модов, список изменений, ответы на частые вопросы и связь с разработчиком. " ..
-            u8"Открыть это окно снова можно командой /arpbuild.")
+    wrapped(u8"Р—РґРµСЃСЊ СЃРѕР±СЂР°РЅРѕ РІСЃС‘ Рѕ СЃР±РѕСЂРєРµ: РєРѕРјР°РЅРґС‹ РјРѕРґРѕРІ, СЃРїРёСЃРѕРє РёР·РјРµРЅРµРЅРёР№, РѕС‚РІРµС‚С‹ РЅР° С‡Р°СЃС‚С‹Рµ РІРѕРїСЂРѕСЃС‹ Рё СЃРІСЏР·СЊ СЃ СЂР°Р·СЂР°Р±РѕС‚С‡РёРєРѕРј. " ..
+            u8"РћС‚РєСЂС‹С‚СЊ СЌС‚Рѕ РѕРєРЅРѕ СЃРЅРѕРІР° РјРѕР¶РЅРѕ РєРѕРјР°РЅРґРѕР№ /arpbuild.")
 
     imgui.Spacing(); imgui.Separator(); imgui.Spacing()
-    text(u8("Автор сборки: " .. AUTHOR_NAME))
+    text(u8("РђРІС‚РѕСЂ СЃР±РѕСЂРєРё: " .. AUTHOR_NAME))
     imgui.Spacing()
-    colored(dimColor, u8"Скачивайте сборку только со страницы релизов на GitHub: копии с других сайтов могут быть изменены.", true)
-    if imgui.Button(u8"Открыть страницу релизов") then openUrl(RELEASES_PAGE) end
+    colored(dimColor, u8"РЎРєР°С‡РёРІР°Р№С‚Рµ СЃР±РѕСЂРєСѓ С‚РѕР»СЊРєРѕ СЃРѕ СЃС‚СЂР°РЅРёС†С‹ СЂРµР»РёР·РѕРІ РЅР° GitHub: РєРѕРїРёРё СЃ РґСЂСѓРіРёС… СЃР°Р№С‚РѕРІ РјРѕРіСѓС‚ Р±С‹С‚СЊ РёР·РјРµРЅРµРЅС‹.", true)
+    if imgui.Button(u8"РћС‚РєСЂС‹С‚СЊ СЃС‚СЂР°РЅРёС†Сѓ СЂРµР»РёР·РѕРІ") then openUrl(RELEASES_PAGE) end
 
     imgui.Spacing(); imgui.Separator(); imgui.Spacing()
     drawBuildUpdate()
@@ -721,23 +749,23 @@ end
 
 local function drawChangelog()
     if update then
-        colored(okColor, u8("Доступна новая версия сборки: " .. update.version))
+        colored(okColor, u8("Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ СЃР±РѕСЂРєРё: " .. update.version) .. updateNameSuffix(update.name))
         imgui.Spacing()
         if #update.lines > 0 then
             drawChangeLines(update.lines)
         else
-            colored(dimColor, u8"Описание изменений не указано.")
+            colored(dimColor, u8"РћРїРёСЃР°РЅРёРµ РёР·РјРµРЅРµРЅРёР№ РЅРµ СѓРєР°Р·Р°РЅРѕ.")
         end
 
         imgui.Spacing(); imgui.Separator(); imgui.Spacing()
-        if imgui.Button(u8"Скачать", imgui.ImVec2(140, 0)) then
+        if imgui.Button(u8"РЎРєР°С‡Р°С‚СЊ", imgui.ImVec2(140, 0)) then
             openUrl(update.url)
-            chat("Ссылка на новую версию открыта в браузере.")
+            chat("РЎСЃС‹Р»РєР° РЅР° РЅРѕРІСѓСЋ РІРµСЂСЃРёСЋ РѕС‚РєСЂС‹С‚Р° РІ Р±СЂР°СѓР·РµСЂРµ.")
         end
         imgui.SameLine()
         if update.version == state.skippedVersion then
-            colored(dimColor, u8"Напоминания об этой версии отключены.")
-        elseif imgui.Button(u8"Не напоминать об этой версии") then
+            colored(dimColor, u8"РќР°РїРѕРјРёРЅР°РЅРёСЏ РѕР± СЌС‚РѕР№ РІРµСЂСЃРёРё РѕС‚РєР»СЋС‡РµРЅС‹.")
+        elseif imgui.Button(u8"РќРµ РЅР°РїРѕРјРёРЅР°С‚СЊ РѕР± СЌС‚РѕР№ РІРµСЂСЃРёРё") then
             state.skippedVersion = update.version
             saveState()
         end
@@ -746,13 +774,13 @@ local function drawChangelog()
 
     if not readme.changes then readme.changes = loadInstalledChanges() or { lines = {} } end
     if readme.changes.title then
-        colored(accentColor, u8"Изменения в версии " .. readme.changes.title)
+        colored(accentColor, u8"РР·РјРµРЅРµРЅРёСЏ РІ РІРµСЂСЃРёРё " .. readme.changes.title)
         imgui.Spacing()
     end
     if #readme.changes.lines > 0 then
         drawChangeLines(readme.changes.lines)
     else
-        colored(dimColor, u8"Список изменений не найден.")
+        colored(dimColor, u8"РЎРїРёСЃРѕРє РёР·РјРµРЅРµРЅРёР№ РЅРµ РЅР°Р№РґРµРЅ.")
     end
 end
 
@@ -769,29 +797,29 @@ end
 
 local function drawReport()
     if REPORT_URL == "" then
-        wrapped(u8"Отправка сообщений пока не настроена.")
+        wrapped(u8"РћС‚РїСЂР°РІРєР° СЃРѕРѕР±С‰РµРЅРёР№ РїРѕРєР° РЅРµ РЅР°СЃС‚СЂРѕРµРЅР°.")
         return
     end
 
-    wrapped(u8"Вопрос, предложение или проблема со сборкой - напишите, и разработчик свяжется с вами. " ..
-            u8"Если игра вылетает, опишите, что вы делали перед вылетом.")
+    wrapped(u8"Р’РѕРїСЂРѕСЃ, РїСЂРµРґР»РѕР¶РµРЅРёРµ РёР»Рё РїСЂРѕР±Р»РµРјР° СЃРѕ СЃР±РѕСЂРєРѕР№ - РЅР°РїРёС€РёС‚Рµ, Рё СЂР°Р·СЂР°Р±РѕС‚С‡РёРє СЃРІСЏР¶РµС‚СЃСЏ СЃ РІР°РјРё. " ..
+            u8"Р•СЃР»Рё РёРіСЂР° РІС‹Р»РµС‚Р°РµС‚, РѕРїРёС€РёС‚Рµ, С‡С‚Рѕ РІС‹ РґРµР»Р°Р»Рё РїРµСЂРµРґ РІС‹Р»РµС‚РѕРј.")
     imgui.Spacing()
 
-    text(u8"Ваш Discord:")
+    text(u8"Р’Р°С€ Discord:")
     imgui.PushItemWidth(-1)
     imgui.InputText("##contact", report.contact, ffi.sizeof(report.contact))
     imgui.PopItemWidth()
 
     imgui.Spacing()
-    text(u8"Сообщение:")
+    text(u8"РЎРѕРѕР±С‰РµРЅРёРµ:")
     imgui.InputTextMultiline("##report", report.buf, ffi.sizeof(report.buf), imgui.ImVec2(-1, 150))
 
     imgui.Spacing()
-    colored(dimColor, u8"Вместе с сообщением отправятся ваш ник, сервер и версия сборки.", true)
+    colored(dimColor, u8"Р’РјРµСЃС‚Рµ СЃ СЃРѕРѕР±С‰РµРЅРёРµРј РѕС‚РїСЂР°РІСЏС‚СЃСЏ РІР°С€ РЅРёРє, СЃРµСЂРІРµСЂ Рё РІРµСЂСЃРёСЏ СЃР±РѕСЂРєРё.", true)
     imgui.Spacing()
-    imgui.Checkbox(u8"Отправить логи", report.sendLogs)
-    colored(dimColor, u8"Если отметить, к сообщению добавятся логи MoonLoader, SAMPFUNCS, modloader " ..
-                      u8"и другие .log-файлы из папки игры. Чатлог и личные переписки не отправляются.", true)
+    imgui.Checkbox(u8"РћС‚РїСЂР°РІРёС‚СЊ Р»РѕРіРё", report.sendLogs)
+    colored(dimColor, u8"Р•СЃР»Рё РѕС‚РјРµС‚РёС‚СЊ, Рє СЃРѕРѕР±С‰РµРЅРёСЋ РґРѕР±Р°РІСЏС‚СЃСЏ Р»РѕРіРё MoonLoader, SAMPFUNCS, modloader " ..
+                      u8"Рё РґСЂСѓРіРёРµ .log-С„Р°Р№Р»С‹ РёР· РїР°РїРєРё РёРіСЂС‹. Р§Р°С‚Р»РѕРі Рё Р»РёС‡РЅС‹Рµ РїРµСЂРµРїРёСЃРєРё РЅРµ РѕС‚РїСЂР°РІР»СЏСЋС‚СЃСЏ.", true)
     imgui.Spacing()
 
     local function length(s) return #s:gsub("[\128-\191]", "") end
@@ -801,18 +829,18 @@ local function drawReport()
 
     local reason
     if report.sending then
-        reason = "Отправка..."
+        reason = "РћС‚РїСЂР°РІРєР°..."
     elseif cooldown > 0 then
-        reason = ("Следующее сообщение можно отправить через %d:%02d"):format(math.floor(cooldown / 60), cooldown % 60)
+        reason = ("РЎР»РµРґСѓСЋС‰РµРµ СЃРѕРѕР±С‰РµРЅРёРµ РјРѕР¶РЅРѕ РѕС‚РїСЂР°РІРёС‚СЊ С‡РµСЂРµР· %d:%02d"):format(math.floor(cooldown / 60), cooldown % 60)
     elseif contact == "" then
-        reason = "Укажите свой Discord."
+        reason = "РЈРєР°Р¶РёС‚Рµ СЃРІРѕР№ Discord."
     elseif not validDiscord(contact) then
-        reason = "Discord-ник: латинские буквы, цифры, _ и точка, от 2 до 32 символов."
+        reason = "Discord-РЅРёРє: Р»Р°С‚РёРЅСЃРєРёРµ Р±СѓРєРІС‹, С†РёС„СЂС‹, _ Рё С‚РѕС‡РєР°, РѕС‚ 2 РґРѕ 32 СЃРёРјРІРѕР»РѕРІ."
     elseif length(message) < REPORT_MIN_TEXT then
-        reason = "Сообщение должно быть не короче " .. REPORT_MIN_TEXT .. " символов."
+        reason = "РЎРѕРѕР±С‰РµРЅРёРµ РґРѕР»Р¶РЅРѕ Р±С‹С‚СЊ РЅРµ РєРѕСЂРѕС‡Рµ " .. REPORT_MIN_TEXT .. " СЃРёРјРІРѕР»РѕРІ."
     end
 
-    if button(u8"Отправить", imgui.ImVec2(140, 0), reason == nil) then
+    if button(u8"РћС‚РїСЂР°РІРёС‚СЊ", imgui.ImVec2(140, 0), reason == nil) then
         lua_thread.create(sendReport, message, contact, report.sendLogs[0])
     end
     if reason then
@@ -864,7 +892,7 @@ function main()
         while not sampIsLocalPlayerSpawned() do wait(100) end
     end
 
-    chat("Сборка " .. ACCENT .. (installed or "") .. "{FFFFFF} загружена. Помощь и команды модов: " .. ACCENT .. "/arpbuild")
+    chat("РЎР±РѕСЂРєР° " .. ACCENT .. (installed or "") .. updateNameSuffixChat(installedName) .. "{FFFFFF} Р·Р°РіСЂСѓР¶РµРЅР°. РџРѕРјРѕС‰СЊ Рё РєРѕРјР°РЅРґС‹ РјРѕРґРѕРІ: " .. ACCENT .. "/arpbuild")
 
     local function freshUpdate()
         return update ~= nil and update.version ~= state.skippedVersion
@@ -873,7 +901,7 @@ function main()
     local current = installed or "unknown"
     local announced = freshUpdate()
     if announced then
-        chat("Доступна новая версия сборки: " .. ACCENT .. update.version)
+        chat("Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ СЃР±РѕСЂРєРё: " .. ACCENT .. update.version .. updateNameSuffixChat(update.name))
         openReadme(PAGE_CHANGELOG)
     elseif not state.seenVersion then
         openReadme(PAGE_HOME)
@@ -888,14 +916,14 @@ function main()
     if not announced then
         while installed and not check.done do wait(500) end
         if freshUpdate() then
-            chat("Доступна новая версия сборки: " .. ACCENT .. update.version)
+            chat("Р”РѕСЃС‚СѓРїРЅР° РЅРѕРІР°СЏ РІРµСЂСЃРёСЏ СЃР±РѕСЂРєРё: " .. ACCENT .. update.version .. updateNameSuffixChat(update.name))
             if not readme.show[0] then openReadme(PAGE_CHANGELOG) end
         end
     end
 
     if state.updatedTo then
         if state.updatedTo == thisScript().version then
-            chat("Скрипт обновлён: " .. (state.updatedFrom or "?") .. " -> " .. ACCENT .. state.updatedTo)
+            chat("РЎРєСЂРёРїС‚ РѕР±РЅРѕРІР»С‘РЅ: " .. (state.updatedFrom or "?") .. " -> " .. ACCENT .. state.updatedTo)
         end
         state.updatedFrom, state.updatedTo = nil, nil
         saveState()
