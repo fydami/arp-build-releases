@@ -1,5 +1,5 @@
 script_name("ARPBuild")
-script_version("1.5")
+script_version("1.6")
 
 require "lib.moonloader"
 
@@ -74,9 +74,6 @@ local COMMANDS = {
         { "Ctrl + Num +", "увеличить интенсивность снега" },
 		{ "Ctrl + Num -", "уменьшить интенсивность снега" },
     } },
-    { mod = "АНТОН", list = {
-        { "САСИ", "челеен" },
-    } }
 }
 
 local FAQ = {
