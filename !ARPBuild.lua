@@ -1,5 +1,5 @@
 script_name("ARPBuild")
-script_version("1.2")
+script_version("1.3")
 
 require "lib.moonloader"
 
